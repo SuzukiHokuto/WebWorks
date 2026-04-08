@@ -1,0 +1,352 @@
+<script>
+  // =====================================================
+  // 状態管理
+  // =====================================================
+  let allTasks = [];
+  let deletingTaskId = null;
+
+  // =====================================================
+  // 初期化
+  // =====================================================
+  document.addEventListener('DOMContentLoaded', () => {
+    loadTasks();
+    loadStats();
+  });
+
+  // =====================================================
+  // タスク読み込み
+  // =====================================================
+  function loadTasks() {
+    showLoading(true);
+    const filter = getFilter();
+    google.script.run
+      .withSuccessHandler(res => {
+        showLoading(false);
+        if (res.success) {
+          allTasks = res.tasks;
+          renderTasks(res.tasks);
+        } else {
+          showToast('タスクの取得に失敗しました: ' + res.error, 'error');
+        }
+      })
+      .withFailureHandler(err => {
+        showLoading(false);
+        showToast('エラー: ' + err.message, 'error');
+      })
+      .getTasks(filter);
+  }
+
+  function loadStats() {
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res.success) renderStats(res.stats);
+      })
+      .getStats();
+  }
+
+  // =====================================================
+  // レンダリング
+  // =====================================================
+  function renderTasks(tasks) {
+    const list = document.getElementById('taskList');
+    const empty = document.getElementById('emptyState');
+
+    if (!tasks || tasks.length === 0) {
+      list.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    list.style.display = 'flex';
+    empty.style.display = 'none';
+    list.innerHTML = tasks.map(t => taskCardHTML(t)).join('');
+  }
+
+  function taskCardHTML(task) {
+    const isOverdue = isTaskOverdue(task);
+    const isDone = task.status === '完了';
+    const priorityClass = { '高': 'priority-high', '中': 'priority-mid', '低': 'priority-low' }[task.priority] || '';
+    const statusClass = isDone ? 'status-done' : '';
+
+    const dueDateLabel = task.dueDate
+      ? `<span class="task-meta-item">&#128197; ${formatDate(task.dueDate)}${isOverdue ? ' <span class="overdue-label">期限切れ</span>' : ''}</span>`
+      : '';
+
+    const assigneeLabel = task.assignee
+      ? `<span class="task-meta-item">&#128100; ${escHtml(task.assignee)}</span>`
+      : '';
+
+    const descHTML = task.description
+      ? `<div class="task-description">${escHtml(task.description)}</div>`
+      : '';
+
+    return `
+      <div class="task-card ${priorityClass} ${statusClass}" id="card-${task.id}">
+        <div class="task-checkbox-area">
+          <input type="checkbox" class="task-checkbox"
+            ${isDone ? 'checked' : ''}
+            onchange="toggleDone('${task.id}', this.checked)"
+            title="${isDone ? '未着手に戻す' : '完了にする'}">
+        </div>
+        <div class="task-body">
+          <div class="task-title-row">
+            <span class="task-title">${escHtml(task.title)}</span>
+            <span class="badge badge-status-${task.status}">${task.status}</span>
+            <span class="badge badge-priority-${task.priority}">${task.priority}</span>
+          </div>
+          ${descHTML}
+          <div class="task-meta">
+            ${dueDateLabel}
+            ${assigneeLabel}
+            <span class="task-meta-item">&#128337; ${formatDatetime(task.updatedAt)}</span>
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="btn-icon" title="編集" onclick="openEditModal('${task.id}')">&#9998;</button>
+          <button class="btn-icon" title="削除" onclick="openDeleteModal('${task.id}', '${escAttr(task.title)}')">&#128465;</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStats(stats) {
+    document.getElementById('statTotal').textContent = stats.total;
+    document.getElementById('statInProgress').textContent = stats.byStatus['進行中'] || 0;
+    document.getElementById('statReview').textContent = stats.byStatus['レビュー中'] || 0;
+    document.getElementById('statDone').textContent = stats.byStatus['完了'] || 0;
+    document.getElementById('statOverdue').textContent = stats.overdue;
+  }
+
+  // =====================================================
+  // フィルター
+  // =====================================================
+  function getFilter() {
+    return {
+      keyword: document.getElementById('filterKeyword').value.trim(),
+      status: document.getElementById('filterStatus').value,
+      priority: document.getElementById('filterPriority').value,
+      assignee: document.getElementById('filterAssignee').value.trim()
+    };
+  }
+
+  function applyFilter() {
+    loadTasks();
+  }
+
+  // =====================================================
+  // モーダル操作
+  // =====================================================
+  function openModal() {
+    document.getElementById('modalTitle').textContent = '新規タスク';
+    document.getElementById('taskId').value = '';
+    document.getElementById('taskTitle').value = '';
+    document.getElementById('taskDescription').value = '';
+    document.getElementById('taskAssignee').value = '';
+    document.getElementById('taskDueDate').value = '';
+    document.getElementById('taskPriority').value = '中';
+    document.getElementById('taskStatus').value = '未着手';
+    document.getElementById('taskModal').style.display = 'flex';
+    document.getElementById('taskTitle').focus();
+  }
+
+  function openEditModal(id) {
+    const task = allTasks.find(t => t.id === id);
+    if (!task) return;
+
+    document.getElementById('modalTitle').textContent = 'タスクを編集';
+    document.getElementById('taskId').value = task.id;
+    document.getElementById('taskTitle').value = task.title;
+    document.getElementById('taskDescription').value = task.description;
+    document.getElementById('taskAssignee').value = task.assignee;
+    document.getElementById('taskDueDate').value = task.dueDate;
+    document.getElementById('taskPriority').value = task.priority;
+    document.getElementById('taskStatus').value = task.status;
+    document.getElementById('taskModal').style.display = 'flex';
+    document.getElementById('taskTitle').focus();
+  }
+
+  function closeModal() {
+    document.getElementById('taskModal').style.display = 'none';
+  }
+
+  function closeModalOnOverlay(e) {
+    if (e.target === document.getElementById('taskModal')) closeModal();
+  }
+
+  // =====================================================
+  // タスク保存
+  // =====================================================
+  function saveTask() {
+    const title = document.getElementById('taskTitle').value.trim();
+    if (!title) {
+      showToast('タイトルを入力してください', 'error');
+      document.getElementById('taskTitle').focus();
+      return;
+    }
+
+    const id = document.getElementById('taskId').value;
+    const data = {
+      title,
+      description: document.getElementById('taskDescription').value.trim(),
+      assignee: document.getElementById('taskAssignee').value.trim(),
+      dueDate: document.getElementById('taskDueDate').value,
+      priority: document.getElementById('taskPriority').value,
+      status: document.getElementById('taskStatus').value
+    };
+
+    closeModal();
+    setButtonsDisabled(true);
+
+    if (id) {
+      google.script.run
+        .withSuccessHandler(res => {
+          setButtonsDisabled(false);
+          if (res.success) {
+            showToast('タスクを更新しました', 'success');
+            loadTasks();
+            loadStats();
+          } else {
+            showToast('更新に失敗しました: ' + res.error, 'error');
+          }
+        })
+        .withFailureHandler(err => {
+          setButtonsDisabled(false);
+          showToast('エラー: ' + err.message, 'error');
+        })
+        .updateTask(id, data);
+    } else {
+      google.script.run
+        .withSuccessHandler(res => {
+          setButtonsDisabled(false);
+          if (res.success) {
+            showToast('タスクを作成しました', 'success');
+            loadTasks();
+            loadStats();
+          } else {
+            showToast('作成に失敗しました: ' + res.error, 'error');
+          }
+        })
+        .withFailureHandler(err => {
+          setButtonsDisabled(false);
+          showToast('エラー: ' + err.message, 'error');
+        })
+        .createTask(data);
+    }
+  }
+
+  // =====================================================
+  // 完了チェックボックス
+  // =====================================================
+  function toggleDone(id, checked) {
+    const status = checked ? '完了' : '未着手';
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res.success) {
+          loadTasks();
+          loadStats();
+        } else {
+          showToast('更新に失敗しました', 'error');
+        }
+      })
+      .updateTaskStatus(id, status);
+  }
+
+  // =====================================================
+  // 削除モーダル
+  // =====================================================
+  function openDeleteModal(id, title) {
+    deletingTaskId = id;
+    document.getElementById('deleteTaskTitle').textContent = title;
+    document.getElementById('deleteModal').style.display = 'flex';
+  }
+
+  function closeDeleteModal() {
+    deletingTaskId = null;
+    document.getElementById('deleteModal').style.display = 'none';
+  }
+
+  function closeDeleteModalOnOverlay(e) {
+    if (e.target === document.getElementById('deleteModal')) closeDeleteModal();
+  }
+
+  function confirmDelete() {
+    if (!deletingTaskId) return;
+    const id = deletingTaskId;
+    closeDeleteModal();
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res.success) {
+          showToast('タスクを削除しました');
+          loadTasks();
+          loadStats();
+        } else {
+          showToast('削除に失敗しました: ' + res.error, 'error');
+        }
+      })
+      .withFailureHandler(err => {
+        showToast('エラー: ' + err.message, 'error');
+      })
+      .deleteTask(id);
+  }
+
+  // =====================================================
+  // UI ユーティリティ
+  // =====================================================
+  function showLoading(show) {
+    document.getElementById('loading').style.display = show ? 'block' : 'none';
+    document.getElementById('taskList').style.display = show ? 'none' : 'flex';
+  }
+
+  let toastTimer = null;
+  function showToast(msg, type) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+  }
+
+  function setButtonsDisabled(disabled) {
+    document.querySelectorAll('.btn').forEach(b => b.disabled = disabled);
+  }
+
+  // =====================================================
+  // 文字列ユーティリティ
+  // =====================================================
+  function escHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function escAttr(str) {
+    if (!str) return '';
+    return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  }
+
+  function formatDate(val) {
+    if (!val) return '';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return String(val);
+    return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function formatDatetime(val) {
+    if (!val) return '';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return String(val);
+    return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  function isTaskOverdue(task) {
+    if (!task.dueDate || task.status === '完了') return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return new Date(task.dueDate) < today;
+  }
+</script>

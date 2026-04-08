@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タスク管理ツール</title>
+  <?!= include('stylesheet'); ?>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header class="header">
+    <div class="header-inner">
+      <h1 class="header-title">
+        <span class="header-icon">&#9745;</span> タスク管理
+      </h1>
+      <button class="btn btn-primary" onclick="openModal()">+ 新規タスク</button>
+    </div>
+  </header>
+
+  <!-- 統計カード -->
+  <section class="stats-section" id="statsSection">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-number" id="statTotal">-</div>
+        <div class="stat-label">合計</div>
+      </div>
+      <div class="stat-card stat-inprogress">
+        <div class="stat-number" id="statInProgress">-</div>
+        <div class="stat-label">進行中</div>
+      </div>
+      <div class="stat-card stat-review">
+        <div class="stat-number" id="statReview">-</div>
+        <div class="stat-label">レビュー中</div>
+      </div>
+      <div class="stat-card stat-done">
+        <div class="stat-number" id="statDone">-</div>
+        <div class="stat-label">完了</div>
+      </div>
+      <div class="stat-card stat-overdue">
+        <div class="stat-number" id="statOverdue">-</div>
+        <div class="stat-label">期限切れ</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- フィルター -->
+  <section class="filter-section">
+    <div class="filter-inner">
+      <input type="text" id="filterKeyword" class="filter-input" placeholder="キーワード検索..." oninput="applyFilter()">
+      <select id="filterStatus" class="filter-select" onchange="applyFilter()">
+        <option value="all">全ステータス</option>
+        <option value="未着手">未着手</option>
+        <option value="進行中">進行中</option>
+        <option value="レビュー中">レビュー中</option>
+        <option value="完了">完了</option>
+        <option value="保留">保留</option>
+      </select>
+      <select id="filterPriority" class="filter-select" onchange="applyFilter()">
+        <option value="all">全優先度</option>
+        <option value="高">高</option>
+        <option value="中">中</option>
+        <option value="低">低</option>
+      </select>
+      <input type="text" id="filterAssignee" class="filter-input" placeholder="担当者で絞り込み" oninput="applyFilter()">
+    </div>
+  </section>
+
+  <!-- タスク一覧 -->
+  <main class="main">
+    <div id="loading" class="loading">読み込み中...</div>
+    <div id="taskList" class="task-list" style="display:none;"></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <div class="empty-icon">&#128203;</div>
+      <p>タスクがありません</p>
+      <button class="btn btn-primary" onclick="openModal()">最初のタスクを作成</button>
+    </div>
+  </main>
+
+  <!-- タスク作成/編集モーダル -->
+  <div id="taskModal" class="modal-overlay" style="display:none;" onclick="closeModalOnOverlay(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">新規タスク</h2>
+        <button class="modal-close" onclick="closeModal()">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="taskId">
+
+        <div class="form-group">
+          <label class="form-label" for="taskTitle">タイトル <span class="required">*</span></label>
+          <input type="text" id="taskTitle" class="form-input" placeholder="タスクのタイトルを入力">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="taskDescription">説明</label>
+          <textarea id="taskDescription" class="form-textarea" placeholder="タスクの詳細を入力" rows="4"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="taskAssignee">担当者</label>
+            <input type="text" id="taskAssignee" class="form-input" placeholder="担当者名">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="taskDueDate">期限日</label>
+            <input type="date" id="taskDueDate" class="form-input">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="taskPriority">優先度</label>
+            <select id="taskPriority" class="form-select">
+              <option value="高">高</option>
+              <option value="中" selected>中</option>
+              <option value="低">低</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="taskStatus">ステータス</label>
+            <select id="taskStatus" class="form-select">
+              <option value="未着手" selected>未着手</option>
+              <option value="進行中">進行中</option>
+              <option value="レビュー中">レビュー中</option>
+              <option value="完了">完了</option>
+              <option value="保留">保留</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
+        <button class="btn btn-primary" onclick="saveTask()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 削除確認モーダル -->
+  <div id="deleteModal" class="modal-overlay" style="display:none;" onclick="closeDeleteModalOnOverlay(event)">
+    <div class="modal modal-small">
+      <div class="modal-header">
+        <h2>タスクを削除</h2>
+        <button class="modal-close" onclick="closeDeleteModal()">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <p>このタスクを削除しますか？この操作は元に戻せません。</p>
+        <p class="delete-task-title" id="deleteTaskTitle"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeDeleteModal()">キャンセル</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" style="display:none;"></div>
+
+  <?!= include('javascript'); ?>
+</body>
+</html>

@@ -1,0 +1,464 @@
+<style>
+  /* =====================================================
+     リセット & 基本スタイル
+  ===================================================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #4A90D9;
+    --primary-dark: #3578C1;
+    --danger: #E53935;
+    --danger-dark: #C62828;
+    --success: #43A047;
+    --warning: #FB8C00;
+    --gray-50: #F8F9FA;
+    --gray-100: #F1F3F5;
+    --gray-200: #E9ECEF;
+    --gray-300: #DEE2E6;
+    --gray-500: #ADB5BD;
+    --gray-700: #495057;
+    --gray-900: #212529;
+    --radius: 8px;
+    --shadow: 0 2px 8px rgba(0,0,0,0.1);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.15);
+    --transition: 0.2s ease;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-900);
+    min-height: 100vh;
+  }
+
+  /* =====================================================
+     ヘッダー
+  ===================================================== */
+  .header {
+    background: #fff;
+    border-bottom: 1px solid var(--gray-200);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-icon { font-size: 1.5rem; }
+
+  /* =====================================================
+     ボタン
+  ===================================================== */
+  .btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition), transform var(--transition);
+  }
+
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-secondary { background: var(--gray-200); color: var(--gray-700); }
+  .btn-secondary:hover { background: var(--gray-300); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: var(--danger-dark); }
+  .btn-icon {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: var(--radius);
+    transition: background var(--transition);
+    font-size: 1rem;
+    color: var(--gray-700);
+  }
+  .btn-icon:hover { background: var(--gray-200); }
+
+  /* =====================================================
+     統計カード
+  ===================================================== */
+  .stats-section {
+    max-width: 1100px;
+    margin: 20px auto 0;
+    padding: 0 20px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 768px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .stat-card {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border-top: 3px solid var(--gray-300);
+  }
+
+  .stat-card.stat-inprogress { border-top-color: var(--primary); }
+  .stat-card.stat-review { border-top-color: var(--warning); }
+  .stat-card.stat-done { border-top-color: var(--success); }
+  .stat-card.stat-overdue { border-top-color: var(--danger); }
+
+  .stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--gray-500);
+    margin-top: 4px;
+  }
+
+  /* =====================================================
+     フィルター
+  ===================================================== */
+  .filter-section {
+    max-width: 1100px;
+    margin: 16px auto 0;
+    padding: 0 20px;
+  }
+
+  .filter-inner {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow);
+  }
+
+  .filter-input, .filter-select {
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 0.875rem;
+    color: var(--gray-900);
+    background: var(--gray-50);
+    outline: none;
+    transition: border-color var(--transition);
+  }
+
+  .filter-input:focus, .filter-select:focus {
+    border-color: var(--primary);
+  }
+
+  .filter-input { flex: 1; min-width: 160px; }
+  .filter-select { min-width: 130px; }
+
+  /* =====================================================
+     メイン・タスクリスト
+  ===================================================== */
+  .main {
+    max-width: 1100px;
+    margin: 16px auto 40px;
+    padding: 0 20px;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 60px;
+    color: var(--gray-500);
+    font-size: 1rem;
+  }
+
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+
+  /* =====================================================
+     タスクカード
+  ===================================================== */
+  .task-card {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: box-shadow var(--transition);
+    border-left: 4px solid transparent;
+  }
+
+  .task-card:hover { box-shadow: var(--shadow-lg); }
+  .task-card.priority-high { border-left-color: var(--danger); }
+  .task-card.priority-mid { border-left-color: var(--warning); }
+  .task-card.priority-low { border-left-color: var(--success); }
+  .task-card.status-done { opacity: 0.65; }
+
+  .task-checkbox-area { padding-top: 2px; }
+
+  .task-checkbox {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: var(--success);
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+
+  .task-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .task-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--gray-900);
+  }
+
+  .task-card.status-done .task-title {
+    text-decoration: line-through;
+    color: var(--gray-500);
+  }
+
+  .task-description {
+    font-size: 0.85rem;
+    color: var(--gray-700);
+    margin-top: 4px;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+
+  .task-meta {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .task-meta-item {
+    font-size: 0.78rem;
+    color: var(--gray-500);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .task-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* =====================================================
+     バッジ
+  ===================================================== */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge-status-未着手  { background: var(--gray-200); color: var(--gray-700); }
+  .badge-status-進行中  { background: #DBEAFE; color: #1E40AF; }
+  .badge-status-レビュー中 { background: #FEF3C7; color: #92400E; }
+  .badge-status-完了    { background: #D1FAE5; color: #065F46; }
+  .badge-status-保留    { background: #FEE2E2; color: #991B1B; }
+
+  .badge-priority-高 { background: #FEE2E2; color: #991B1B; }
+  .badge-priority-中 { background: #FEF3C7; color: #92400E; }
+  .badge-priority-低 { background: #D1FAE5; color: #065F46; }
+
+  .overdue-label {
+    font-size: 0.72rem;
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  /* =====================================================
+     空状態
+  ===================================================== */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--gray-500);
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+  .empty-state p {
+    font-size: 1rem;
+    margin-bottom: 20px;
+  }
+
+  /* =====================================================
+     モーダル
+  ===================================================== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: slideUp 0.2s ease;
+  }
+
+  .modal-small { max-width: 400px; }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+
+  .modal-header h2 { font-size: 1.1rem; font-weight: 700; }
+
+  .modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--gray-500);
+    padding: 4px 8px;
+    border-radius: var(--radius);
+    transition: background var(--transition);
+  }
+
+  .modal-close:hover { background: var(--gray-200); }
+
+  .modal-body { padding: 20px 24px; }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--gray-200);
+    background: var(--gray-50);
+  }
+
+  /* =====================================================
+     フォーム
+  ===================================================== */
+  .form-group { margin-bottom: 16px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
+
+  .form-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--gray-700);
+    margin-bottom: 6px;
+  }
+
+  .required { color: var(--danger); }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 0.875rem;
+    color: var(--gray-900);
+    background: var(--gray-50);
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    font-family: inherit;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.2);
+    background: #fff;
+  }
+
+  .form-textarea { resize: vertical; }
+
+  /* =====================================================
+     削除確認モーダル
+  ===================================================== */
+  .delete-task-title {
+    font-weight: 600;
+    margin-top: 8px;
+    color: var(--gray-900);
+  }
+
+  /* =====================================================
+     トースト通知
+  ===================================================== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--gray-900);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    z-index: 300;
+    box-shadow: var(--shadow-lg);
+    animation: fadeIn 0.2s ease;
+  }
+
+  .toast.success { background: var(--success); }
+  .toast.error   { background: var(--danger); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+</style>
